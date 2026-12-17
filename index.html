@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SYS.VERIFY // BOT_ONLY</title>
+  <style>
+    :root {
+      --bg: #08090a;
+      --surface: #111317;
+      --border: #262a33;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      width: 100%;
+      max-width: 540px;
+      padding: 28px;
+      border-radius: 6px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .badge {
+      background: rgba(56, 189, 248, 0.1);
+      color: var(--accent);
+      padding: 3px 8px;
+      border-radius: 3px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+
+    .desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .timer-bar {
+      width: 100%;
+      height: 4px;
+      background: var(--border);
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent);
+      transition: width 0.05s linear;
+    }
+
+    .prompt {
+      font-size: 13px;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .payload {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.6;
+      word-break: break-all;
+      max-height: 140px;
+      overflow-y: auto;
+      margin-bottom: 18px;
+      user-select: all;
+    }
+
+    .color-box {
+      width: 100%;
+      height: 60px;
+      border-radius: 4px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: 14px;
+      border-radius: 4px;
+      outline: none;
+    }
+
+    input:focus { border-color: var(--accent); }
+
+    button {
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      padding: 10px 20px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 4px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    button:hover { opacity: 0.9; }
+
+    .btn-full { width: 100%; padding: 12px; }
+
+    .log {
+      margin-top: 18px;
+      font-size: 13px;
+      padding: 12px;
+      border-radius: 4px;
+      display: none;
+    }
+
+    .log.error {
+      display: block;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: var(--danger);
+    }
+
+    .log.success {
+      display: block;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: var(--success);
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <span>NODE // GATEKEEPER_V2</span>
+    <span class="badge" id="clock">2.50s</span>
+  </div>
+
+  <h1>Turing Reverse-Check</h1>
+  <p class="desc">Biological entities are restricted. Complete the computational task within 2500ms to prove non-human origin.</p>
+
+  <div id="view-init">
+    <button class="btn-full" onclick="run()">Initialize Verification</button>
+  </div>
+
+  <div id="view-test" class="hidden">
+    <div class="timer-bar"><div class="timer-fill" id="bar"></div></div>
+    <div class="prompt" id="task-label"></div>
+    <div id="visual-slot"></div>
+    <div class="payload" id="task-data"></div>
+    <div class="input-group">
+      <input type="text" id="ans" placeholder="Output..." autocomplete="off" spellcheck="false">
+      <button onclick="verify()">Exec</button>
+    </div>
+  </div>
+
+  <div class="log" id="log"></div>
+</div>
+
+<script>
+  const LIMIT = 2500;
+  let startTime, rafId, expected = "";
+
+  const $ = id => document.getElementById(id);
+
+  function run() {
+    $('view-init').classList.add('hidden');
+    $('log').className = 'log';
+    $('view-test').classList.remove('hidden');
+    $('ans').value = '';
+    $('ans').focus();
+
+    buildTask();
+    startTime = performance.now();
+    tick();
+  }
+
+  function tick() {
+    const elapsed = performance.now() - startTime;
+    const left = Math.max(0, LIMIT - elapsed);
+    
+    $('clock').textContent = (left / 1000).toFixed(2) + 's';
+    $('bar').style.width = ((left / LIMIT) * 100) + '%';
+
+    if (left <= 0) {
+      abort('TIMEOUT: Slow biological reaction detected. Access denied.');
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function buildTask() {
+    $('visual-slot').innerHTML = '';
+    const mode = Math.floor(Math.random() * 3);
+
+    if (mode === 0) {
+      // 1. Binary to ASCII
+      const pool = ['ROOT', 'VOID', 'NULL', 'BYTE', 'SYNC', 'CORE', 'NODE'];
+      const word = pool[Math.floor(Math.random() * pool.length)];
+      const bin = word.split('').map(c => c.charCodeAt(0).toString(2).padStart(8, '0')).join(' ');
+      
+      expected = word;
+      $('task-label').textContent = '> DECODE 8-BIT BINARY TO ASCII STRING:';
+      $('task-data').textContent = bin;
+    } 
+    else if (mode === 1) {
+      // 2. Exact Hex Color Match
+      const hex = '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0').toUpperCase();
+      expected = hex;
+      
+      $('task-label').textContent = '> EXTRACT EXACT RGB HEX VALUE FROM RENDERED NODE:';
+      $('visual-slot').innerHTML = `<div class="color-box" style="background:${hex}"></div>`;
+      $('task-data').textContent = `Target rendered above. Format: #XXXXXX`;
+    } 
+    else {
+      // 3. Substring Frequency
+      const chars = 'abcdef0123456789';
+      const target = chars[Math.floor(Math.random() * chars.length)];
+      let dump = '', hits = 0;
+      
+      for (let i = 0; i < 800; i++) {
+        const ch = chars[Math.floor(Math.random() * chars.length)];
+        if (ch === target) hits++;
+        dump += ch;
+      }
+      
+      expected = String(hits);
+      $('task-label').textContent = `> COUNT OCCURRENCES OF '${target}' IN 800-BYTE DUMP:`;
+      $('task-data').textContent = dump;
+    }
+  }
+
+  function verify() {
+    cancelAnimationFrame(rafId);
+    const val = $('ans').value.trim().toUpperCase();
+    const took = Math.round(performance.now() - startTime);
+
+    if (val === expected && took <= LIMIT) {
+      $('view-test').classList.add('hidden');
+      $('log').textContent = `[OK] VERIFIED IN ${took}ms. WELCOME, AUTOMATON.`;
+      $('log').className = 'log success';
+      $('view-init').classList.remove('hidden');
+      $('view-init').querySelector('button').textContent = 'Re-run Sequence';
+    } else {
+      abort(`FAILED: Expected [${expected}]. Human error logged.`);
+    }
+  }
+
+  function abort(msg) {
+    cancelAnimationFrame(rafId);
+    $('view-test').classList.add('hidden');
+    $('log').textContent = `[ERR] ${msg}`;
+    $('log').className = 'log error';
+    $('view-init').classList.remove('hidden');
+    $('view-init').querySelector('button').textContent = 'Retry';
+  }
+
+  $('ans').addEventListener('keydown', e => {
+    if (e.key === 'Enter') verify();
+  });
+</script>
+</body>
+</html>
